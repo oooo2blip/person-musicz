@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人音乐收藏夹</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+</head>
+<body>
+    <div id="app">
+        <header class="header">
+            <h1 class="title">🎵 个人音乐收藏夹</h1>
+            <div class="search-add">
+                <div class="search-box">
+                    <input 
+                        type="text" 
+                        v-model="searchKeyword" 
+                        @keyup.enter="searchMusic"
+                        placeholder="搜索歌名或歌手..."
+                        class="search-input"
+                    >
+                    <button @click="searchMusic" class="search-btn">搜索</button>
+                    <button @click="clearSearch" class="clear-btn" v-if="searchKeyword">清除</button>
+                </div>
+                <button @click="openAddModal" class="add-btn">+ 添加音乐</button>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <div v-if="loading" class="loading">加载中...</div>
+            <div v-else-if="musicList.length === 0" class="empty">
+                <p>暂无音乐收藏</p>
+                <p class="hint">点击上方"添加音乐"按钮开始收藏</p>
+            </div>
+            <div v-else class="music-grid">
+                <div v-for="music in musicList" :key="music.id" class="music-card">
+                    <div class="music-cover">
+                        <img :src="music.cover_url || defaultCover" :alt="music.title" class="cover-img">
+                    </div>
+                    <div class="music-info">
+                        <h3 class="music-title" :title="music.title">{{ music.title }}</h3>
+                        <p class="music-artist" :title="music.artist">{{ music.artist }}</p>
+                        <p class="music-album" :title="music.album">{{ music.album }}</p>
+                    </div>
+                    <div class="music-actions">
+                        <button @click="openEditModal(music)" class="action-btn edit-btn">编辑</button>
+                        <button @click="confirmDelete(music)" class="action-btn delete-btn">删除</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- 添加/编辑弹窗 -->
+        <div v-if="showModal" class="modal-overlay" @click.self="closeModal">
+            <div class="modal">
+                <div class="modal-header">
+                    <h2>{{ isEdit ? '编辑音乐' : '添加音乐' }}</h2>
+                    <button @click="closeModal" class="close-btn">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="title">歌名 *</label>
+                        <input 
+                            type="text" 
+                            id="title" 
+                            v-model="formData.title" 
+                            placeholder="请输入歌名"
+                            class="form-input"
+                        >
+                    </div>
+                    <div class="form-group">
+                        <label for="artist">歌手 *</label>
+                        <input 
+                            type="text" 
+                            id="artist" 
+                            v-model="formData.artist" 
+                            placeholder="请输入歌手"
+                            class="form-input"
+                        >
+                    </div>
+                    <div class="form-group">
+                        <label for="album">专辑名称</label>
+                        <input 
+                            type="text" 
+                            id="album" 
+                            v-model="formData.album" 
+                            placeholder="请输入专辑名称"
+                            class="form-input"
+                        >
+                    </div>
+                    <div class="form-group">
+                        <label for="coverUrl">封面图 URL</label>
+                        <input 
+                            type="text" 
+                            id="coverUrl" 
+                            v-model="formData.cover_url" 
+                            placeholder="请输入封面图 URL（可选）"
+                            class="form-input"
+                        >
+                        <div v-if="formData.cover_url" class="cover-preview">
+                            <img :src="formData.cover_url" alt="封面预览" class="preview-img">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button @click="closeModal" class="cancel-btn">取消</button>
+                    <button @click="submitForm" class="submit-btn" :disabled="!formValid">
+                        {{ isEdit ? '保存' : '添加' }}
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 确认删除弹窗 -->
+        <div v-if="showDeleteModal" class="modal-overlay" @click.self="closeDeleteModal">
+            <div class="modal delete-modal">
+                <div class="modal-body">
+                    <p class="delete-text">确定要删除音乐 <strong>"{{ deletingMusic?.title }}"</strong> 吗？</p>
+                </div>
+                <div class="modal-footer">
+                    <button @click="closeDeleteModal" class="cancel-btn">取消</button>
+                    <button @click="deleteMusic" class="submit-btn delete-confirm">删除</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 提示消息 -->
+        <div v-if="toast.show" class="toast" :class="toast.type">{{ toast.message }}</div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
