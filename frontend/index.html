@@ -9,47 +9,187 @@
 </head>
 <body>
     <div id="app">
-        <header class="header">
-            <h1 class="title">🎵 个人音乐收藏夹</h1>
-            <div class="search-add">
-                <div class="search-box">
-                    <input 
-                        type="text" 
-                        v-model="searchKeyword" 
-                        @keyup.enter="searchMusic"
-                        placeholder="搜索歌名或歌手..."
-                        class="search-input"
+        <!-- 登录/注册页面 -->
+        <div v-if="!isLoggedIn" class="auth-page">
+            <div class="auth-container">
+                <h1 class="auth-title">🎵 个人音乐收藏夹</h1>
+                <div class="auth-tabs">
+                    <button 
+                        @click="authMode = 'login'" 
+                        :class="['auth-tab', { active: authMode === 'login' }]"
                     >
-                    <button @click="searchMusic" class="search-btn">搜索</button>
-                    <button @click="clearSearch" class="clear-btn" v-if="searchKeyword">清除</button>
+                        登录
+                    </button>
+                    <button 
+                        @click="authMode = 'register'" 
+                        :class="['auth-tab', { active: authMode === 'register' }]"
+                    >
+                        注册
+                    </button>
                 </div>
-                <button @click="openAddModal" class="add-btn">+ 添加音乐</button>
+                
+                <form @submit.prevent="authMode === 'login' ? handleLogin : handleRegister" class="auth-form">
+                    <div class="form-group">
+                        <label for="auth-username">用户名</label>
+                        <input 
+                            type="text" 
+                            id="auth-username" 
+                            v-model="authForm.username" 
+                            placeholder="请输入用户名"
+                            class="form-input"
+                            required
+                        >
+                    </div>
+                    <div class="form-group">
+                        <label for="auth-password">密码</label>
+                        <input 
+                            type="password" 
+                            id="auth-password" 
+                            v-model="authForm.password" 
+                            placeholder="请输入密码"
+                            class="form-input"
+                            required
+                        >
+                    </div>
+                    <button type="submit" class="submit-btn auth-submit" :disabled="authLoading">
+                        {{ authLoading ? '处理中...' : (authMode === 'login' ? '登录' : '注册') }}
+                    </button>
+                </form>
+                
+                <p class="demo-hint">💡 未登录状态下，您只能查看演示数据，登录后即可管理自己的音乐收藏。</p>
             </div>
-        </header>
+        </div>
 
-        <main class="main-content">
-            <div v-if="loading" class="loading">加载中...</div>
-            <div v-else-if="musicList.length === 0" class="empty">
-                <p>暂无音乐收藏</p>
-                <p class="hint">点击上方"添加音乐"按钮开始收藏</p>
-            </div>
-            <div v-else class="music-grid">
-                <div v-for="music in musicList" :key="music.id" class="music-card">
-                    <div class="music-cover">
-                        <img :src="music.cover_url || defaultCover" :alt="music.title" class="cover-img">
-                    </div>
-                    <div class="music-info">
-                        <h3 class="music-title" :title="music.title">{{ music.title }}</h3>
-                        <p class="music-artist" :title="music.artist">{{ music.artist }}</p>
-                        <p class="music-album" :title="music.album">{{ music.album }}</p>
-                    </div>
-                    <div class="music-actions">
-                        <button @click="openEditModal(music)" class="action-btn edit-btn">编辑</button>
-                        <button @click="confirmDelete(music)" class="action-btn delete-btn">删除</button>
+        <!-- 主应用页面 -->
+        <div v-else class="main-app">
+            <header class="header">
+                <div class="header-top">
+                    <h1 class="title">🎵 个人音乐收藏夹</h1>
+                    <div class="user-info">
+                        <span class="username">欢迎，{{ currentUser?.username }}</span>
+                        <button @click="handleLogout" class="logout-btn">退出登录</button>
                     </div>
                 </div>
-            </div>
-        </main>
+                
+                <!-- 统计面板 -->
+                <div class="stats-panel">
+                    <div class="stat-card">
+                        <div class="stat-value">{{ stats.total_count }}</div>
+                        <div class="stat-label">总收藏数</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">{{ stats.average_rating || 0 }}</div>
+                        <div class="stat-label">平均评分</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">
+                            <span v-if="stats.top_tags.length > 0">
+                                {{ stats.top_tags[0].tag }}
+                            </span>
+                            <span v-else>-</span>
+                        </div>
+                        <div class="stat-label">热门标签</div>
+                    </div>
+                </div>
+                
+                <!-- 工具栏 -->
+                <div class="toolbar">
+                    <div class="search-sort">
+                        <div class="search-box">
+                            <input 
+                                type="text" 
+                                v-model="searchKeyword" 
+                                @keyup.enter="searchMusic"
+                                placeholder="搜索歌名或歌手..."
+                                class="search-input"
+                            >
+                            <button @click="searchMusic" class="search-btn">搜索</button>
+                            <button @click="clearSearch" class="clear-btn" v-if="searchKeyword">清除</button>
+                        </div>
+                        
+                        <div class="sort-controls">
+                            <span class="sort-label">排序：</span>
+                            <button 
+                                @click="setSort('created_at')" 
+                                :class="['sort-btn', { active: sortBy === 'created_at' }]"
+                            >
+                                添加时间
+                                <span v-if="sortBy === 'created_at'" class="sort-icon">{{ sortOrder === 'desc' ? '↓' : '↑' }}</span>
+                            </button>
+                            <button 
+                                @click="setSort('rating')" 
+                                :class="['sort-btn', { active: sortBy === 'rating' }]"
+                            >
+                                评分
+                                <span v-if="sortBy === 'rating'" class="sort-icon">{{ sortOrder === 'desc' ? '↓' : '↑' }}</span>
+                            </button>
+                            <button 
+                                @click="setSort('title')" 
+                                :class="['sort-btn', { active: sortBy === 'title' }]"
+                            >
+                                歌名
+                                <span v-if="sortBy === 'title'" class="sort-icon">{{ sortOrder === 'desc' ? '↓' : '↑' }}</span>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="action-buttons">
+                        <button @click="openImportModal" class="action-btn secondary-btn">📥 导入</button>
+                        <button @click="handleExport" class="action-btn secondary-btn">📤 导出</button>
+                        <button @click="openAddModal" class="action-btn add-btn">+ 添加音乐</button>
+                    </div>
+                </div>
+            </header>
+
+            <main class="main-content">
+                <div v-if="loading" class="loading">加载中...</div>
+                <div v-else-if="musicList.length === 0" class="empty">
+                    <p>暂无音乐收藏</p>
+                    <p class="hint">点击上方"添加音乐"按钮开始收藏</p>
+                </div>
+                <div v-else class="music-grid">
+                    <div v-for="music in musicList" :key="music.id" class="music-card">
+                        <div class="music-cover">
+                            <img :src="music.cover_url || defaultCover" :alt="music.title" class="cover-img">
+                        </div>
+                        <div class="music-info">
+                            <h3 class="music-title" :title="music.title">{{ music.title }}</h3>
+                            <p class="music-artist" :title="music.artist">{{ music.artist }}</p>
+                            <p class="music-album" :title="music.album">{{ music.album }}</p>
+                            
+                            <!-- 评分显示 -->
+                            <div class="music-rating">
+                                <span 
+                                    v-for="star in 5" 
+                                    :key="star" 
+                                    class="star"
+                                    :class="{ filled: star <= (music.rating || 0) }"
+                                >
+                                    ★
+                                </span>
+                                <span class="rating-text" v-if="music.rating">{{ music.rating }} 星</span>
+                            </div>
+                            
+                            <!-- 标签显示 -->
+                            <div class="music-tags" v-if="music.tags && music.tags.length > 0">
+                                <span 
+                                    v-for="tag in music.tags.slice(0, 3)" 
+                                    :key="tag" 
+                                    class="tag"
+                                >
+                                    {{ tag }}
+                                </span>
+                                <span v-if="music.tags.length > 3" class="tag-more">+{{ music.tags.length - 3 }}</span>
+                            </div>
+                        </div>
+                        <div class="music-actions">
+                            <button @click="openEditModal(music)" class="action-btn edit-btn">编辑</button>
+                            <button @click="confirmDelete(music)" class="action-btn delete-btn">删除</button>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
 
         <!-- 添加/编辑弹窗 -->
         <div v-if="showModal" class="modal-overlay" @click.self="closeModal">
@@ -102,11 +242,135 @@
                             <img :src="formData.cover_url" alt="封面预览" class="preview-img">
                         </div>
                     </div>
+                    
+                    <!-- 评分选择 -->
+                    <div class="form-group">
+                        <label>评分</label>
+                        <div class="rating-selector">
+                            <button 
+                                v-for="star in 5" 
+                                :key="star" 
+                                type="button"
+                                @click="formData.rating = formData.rating === star ? null : star"
+                                class="rating-star"
+                                :class="{ selected: star <= (formData.rating || 0) }"
+                            >
+                                ★
+                            </button>
+                            <span class="rating-clear" v-if="formData.rating" @click="formData.rating = null">清除</span>
+                        </div>
+                    </div>
+                    
+                    <!-- 标签选择 -->
+                    <div class="form-group">
+                        <label>标签（可多选）</label>
+                        <div class="tag-selector">
+                            <label 
+                                v-for="tag in availableTags" 
+                                :key="tag" 
+                                class="tag-option"
+                                :class="{ selected: formData.tags.includes(tag) }"
+                            >
+                                <input 
+                                    type="checkbox" 
+                                    :value="tag" 
+                                    v-model="formData.tags"
+                                    style="display: none"
+                                >
+                                {{ tag }}
+                            </label>
+                        </div>
+                        <div class="custom-tag" v-if="showCustomTag">
+                            <input 
+                                type="text" 
+                                v-model="customTagInput" 
+                                placeholder="输入自定义标签"
+                                class="form-input"
+                                @keyup.enter="addCustomTag"
+                            >
+                            <button type="button" @click="addCustomTag" class="add-tag-btn">添加</button>
+                        </div>
+                        <button type="button" @click="showCustomTag = !showCustomTag" class="add-tag-toggle">
+                            {{ showCustomTag ? '取消' : '+ 添加自定义标签' }}
+                        </button>
+                    </div>
                 </div>
                 <div class="modal-footer">
                     <button @click="closeModal" class="cancel-btn">取消</button>
                     <button @click="submitForm" class="submit-btn" :disabled="!formValid">
                         {{ isEdit ? '保存' : '添加' }}
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 导入弹窗 -->
+        <div v-if="showImportModal" class="modal-overlay" @click.self="closeImportModal">
+            <div class="modal import-modal">
+                <div class="modal-header">
+                    <h2>导入音乐收藏</h2>
+                    <button @click="closeImportModal" class="close-btn">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label>选择导入模式</label>
+                        <div class="import-mode-selector">
+                            <label class="mode-option" :class="{ selected: importMode === 'merge' }">
+                                <input 
+                                    type="radio" 
+                                    value="merge" 
+                                    v-model="importMode"
+                                    style="display: none"
+                                >
+                                <div class="mode-content">
+                                    <div class="mode-title">合并模式</div>
+                                    <div class="mode-desc">将导入的音乐添加到现有收藏中</div>
+                                </div>
+                            </label>
+                            <label class="mode-option" :class="{ selected: importMode === 'overwrite' }">
+                                <input 
+                                    type="radio" 
+                                    value="overwrite" 
+                                    v-model="importMode"
+                                    style="display: none"
+                                >
+                                <div class="mode-content">
+                                    <div class="mode-title">覆盖模式</div>
+                                    <div class="mode-desc">删除现有收藏，替换为导入的音乐</div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>选择 JSON 文件</label>
+                        <div class="file-upload-area">
+                            <input 
+                                type="file" 
+                                ref="fileInput"
+                                @change="handleFileSelect"
+                                accept=".json"
+                                style="display: none"
+                            >
+                            <div v-if="!selectedFile" class="upload-placeholder" @click="triggerFileSelect">
+                                <div class="upload-icon">📁</div>
+                                <p>点击选择 JSON 文件或拖拽到此处</p>
+                            </div>
+                            <div v-else class="selected-file">
+                                <div class="file-icon">📄</div>
+                                <div class="file-info">
+                                    <div class="file-name">{{ selectedFile.name }}</div>
+                                    <div class="file-size">{{ formatFileSize(selectedFile.size) }}</div>
+                                </div>
+                                <button type="button" @click="clearFileSelection" class="file-remove">×</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button @click="closeImportModal" class="cancel-btn">取消</button>
+                    <button @click="handleImport" class="submit-btn" :disabled="!selectedFile || importLoading">
+                        {{ importLoading ? '导入中...' : '确认导入' }}
                     </button>
                 </div>
             </div>
