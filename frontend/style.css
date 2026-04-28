@@ -90,6 +90,35 @@ body {
     text-align: center;
 }
 
+.auth-modal {
+    max-width: 420px;
+}
+
+.auth-modal .modal-header {
+    flex-direction: row-reverse;
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.auth-modal .modal-header .auth-tabs {
+    flex: 1;
+    margin-right: 20px;
+}
+
+.auth-form-modal {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding-top: 10px;
+}
+
+.auth-submit-modal {
+    width: 100%;
+    padding: 14px;
+    font-size: 16px;
+    margin-top: 10px;
+}
+
 .main-app {
     min-height: 100vh;
 }
@@ -145,6 +174,93 @@ body {
     color: #333;
 }
 
+.demo-badge {
+    padding: 6px 14px;
+    background: #fff3cd;
+    color: #856404;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.login-link-btn,
+.register-link-btn {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.login-link-btn {
+    background: #667eea;
+    color: white;
+}
+
+.login-link-btn:hover {
+    background: #5a6fd6;
+    transform: translateY(-1px);
+}
+
+.register-link-btn {
+    background: transparent;
+    color: #667eea;
+    border: 2px solid #667eea;
+}
+
+.register-link-btn:hover {
+    background: #667eea;
+    color: white;
+}
+
+.demo-notice {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 20px;
+    background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%);
+    border-radius: 8px;
+    margin-bottom: 20px;
+    font-size: 14px;
+    color: #856404;
+}
+
+.notice-icon {
+    font-size: 16px;
+}
+
+.notice-action {
+    padding: 4px 12px;
+    background: #667eea;
+    color: white;
+    border: none;
+    border-radius: 15px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.notice-action:hover {
+    background: #5a6fd6;
+}
+
+button:disabled,
+input:disabled,
+select:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+button:disabled:hover {
+    transform: none;
+    box-shadow: none;
+}
+
 .stats-panel {
     display: flex;
     gap: 20px;
@@ -171,6 +287,21 @@ body {
     font-size: 13px;
     color: rgba(255, 255, 255, 0.8);
     font-weight: 500;
+}
+
+.stat-card-wide {
+    min-width: 280px;
+}
+
+.tags-value {
+    font-size: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.top-tag {
+    color: white;
 }
 
 .toolbar {

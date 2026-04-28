@@ -1,14 +1,174 @@
-const { createApp, ref, computed, onMounted, watch } = Vue;
+const { createApp, ref, computed, onMounted } = Vue;
 
 const API_BASE_URL = 'http://localhost:8000/api';
 const AUTH_TOKEN_KEY = 'music_collection_token';
 const USER_KEY = 'music_collection_user';
+
+const demoMusicListData = [
+    {
+        id: 1,
+        title: 'Bohemian Rhapsody',
+        artist: 'Queen',
+        album: 'A Night at the Opera',
+        cover_url: null,
+        rating: 5,
+        tags: ['摇滚', '经典'],
+        created_at: '2024-01-15T10:30:00'
+    },
+    {
+        id: 2,
+        title: 'Take Five',
+        artist: 'Dave Brubeck',
+        album: 'Time Out',
+        cover_url: null,
+        rating: 4,
+        tags: ['爵士', '经典'],
+        created_at: '2024-01-16T14:20:00'
+    },
+    {
+        id: 3,
+        title: '月光',
+        artist: '贝多芬',
+        album: '第十四钢琴奏鸣曲',
+        cover_url: null,
+        rating: 5,
+        tags: ['古典'],
+        created_at: '2024-01-17T09:15:00'
+    },
+    {
+        id: 4,
+        title: 'Shape of You',
+        artist: 'Ed Sheeran',
+        album: '÷ (Divide)',
+        cover_url: null,
+        rating: 4,
+        tags: ['流行', '电子'],
+        created_at: '2024-01-18T16:45:00'
+    },
+    {
+        id: 5,
+        title: 'Hotel California',
+        artist: 'Eagles',
+        album: 'Hotel California',
+        cover_url: null,
+        rating: 5,
+        tags: ['摇滚', '经典', '民谣'],
+        created_at: '2024-01-19T11:00:00'
+    },
+    {
+        id: 6,
+        title: 'So What',
+        artist: 'Miles Davis',
+        album: 'Kind of Blue',
+        cover_url: null,
+        rating: 5,
+        tags: ['爵士'],
+        created_at: '2024-01-20T13:30:00'
+    },
+    {
+        id: 7,
+        title: '命运交响曲',
+        artist: '贝多芬',
+        album: '第五交响曲',
+        cover_url: null,
+        rating: 5,
+        tags: ['古典'],
+        created_at: '2024-01-21T08:00:00'
+    },
+    {
+        id: 8,
+        title: 'Blinding Lights',
+        artist: 'The Weeknd',
+        album: 'After Hours',
+        cover_url: null,
+        rating: 4,
+        tags: ['流行', '电子'],
+        created_at: '2024-01-22T17:20:00'
+    },
+    {
+        id: 9,
+        title: 'Stairway to Heaven',
+        artist: 'Led Zeppelin',
+        album: 'Led Zeppelin IV',
+        cover_url: null,
+        rating: 5,
+        tags: ['摇滚', '金属'],
+        created_at: '2024-01-23T15:45:00'
+    },
+    {
+        id: 10,
+        title: 'Fly Me to the Moon',
+        artist: 'Frank Sinatra',
+        album: 'It Might as Well Be Swing',
+        cover_url: null,
+        rating: 4,
+        tags: ['爵士', '经典'],
+        created_at: '2024-01-24T12:00:00'
+    },
+    {
+        id: 11,
+        title: '小步舞曲',
+        artist: '巴赫',
+        album: '管弦乐组曲',
+        cover_url: null,
+        rating: 4,
+        tags: ['古典', '轻音乐'],
+        created_at: '2024-01-25T10:30:00'
+    },
+    {
+        id: 12,
+        title: 'Uptown Funk',
+        artist: 'Bruno Mars',
+        album: 'Uptown Special',
+        cover_url: null,
+        rating: 5,
+        tags: ['流行', 'R&B'],
+        created_at: '2024-01-26T14:15:00'
+    }
+];
+
+const calculateDemoStats = () => {
+    const total_count = demoMusicListData.length;
+    
+    let ratedCount = 0;
+    let totalRating = 0;
+    demoMusicListData.forEach(music => {
+        if (music.rating) {
+            ratedCount++;
+            totalRating += music.rating;
+        }
+    });
+    const average_rating = ratedCount > 0 ? Math.round((totalRating / ratedCount) * 100) / 100 : 0;
+    
+    const tagCounts = {};
+    demoMusicListData.forEach(music => {
+        if (music.tags && music.tags.length > 0) {
+            music.tags.forEach(tag => {
+                if (tag) {
+                    tagCounts[tag] = (tagCounts[tag] || 0) + 1;
+                }
+            });
+        }
+    });
+    
+    const top_tags = Object.entries(tagCounts)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 3)
+        .map(([tag, count]) => ({ tag, count }));
+    
+    return {
+        total_count,
+        average_rating,
+        top_tags
+    };
+};
 
 const app = createApp({
     setup() {
         const isLoggedIn = ref(false);
         const currentUser = ref(null);
         const authMode = ref('login');
+        const showAuthModal = ref(false);
         const authForm = ref({
             username: '',
             password: ''
@@ -27,6 +187,10 @@ const app = createApp({
             average_rating: 0,
             top_tags: []
         });
+        
+        const demoMusicList = ref(demoMusicListData);
+        const demoStats = ref(calculateDemoStats());
+        const demoSearchKeyword = ref('');
         
         const showModal = ref(false);
         const isEdit = ref(false);
@@ -102,6 +266,17 @@ const app = createApp({
             return false;
         };
         
+        const openAuthModal = (mode) => {
+            authMode.value = mode;
+            authForm.value = { username: '', password: '' };
+            showAuthModal.value = true;
+        };
+        
+        const closeAuthModal = () => {
+            showAuthModal.value = false;
+            authForm.value = { username: '', password: '' };
+        };
+        
         const handleLogin = async () => {
             if (!authForm.value.username || !authForm.value.password) {
                 showToast('请输入用户名和密码', 'error');
@@ -136,7 +311,7 @@ const app = createApp({
                     
                     isLoggedIn.value = true;
                     showToast('登录成功', 'success');
-                    authForm.value = { username: '', password: '' };
+                    closeAuthModal();
                     fetchMusicList();
                     fetchStats();
                 } else {
@@ -243,6 +418,9 @@ const app = createApp({
             } catch (error) {
                 console.error('Error fetching stats:', error);
             }
+        };
+        
+        const searchDemoMusic = () => {
         };
         
         const searchMusic = async () => {
@@ -459,12 +637,6 @@ const app = createApp({
             }
         };
         
-        const openImportModal = () => {
-            importMode.value = 'merge';
-            selectedFile.value = null;
-            showImportModal.value = true;
-        };
-        
         const closeImportModal = () => {
             showImportModal.value = false;
             selectedFile.value = null;
@@ -546,8 +718,11 @@ const app = createApp({
             isLoggedIn,
             currentUser,
             authMode,
+            showAuthModal,
             authForm,
             authLoading,
+            openAuthModal,
+            closeAuthModal,
             handleLogin,
             handleRegister,
             handleLogout,
@@ -563,6 +738,11 @@ const app = createApp({
             setSort,
             
             stats,
+            
+            demoMusicList,
+            demoStats,
+            demoSearchKeyword,
+            searchDemoMusic,
             
             showModal,
             isEdit,
@@ -582,7 +762,6 @@ const app = createApp({
             selectedFile,
             importLoading,
             fileInput,
-            openImportModal,
             closeImportModal,
             triggerFileSelect,
             handleFileSelect,
