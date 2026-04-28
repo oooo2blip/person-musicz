@@ -23,23 +23,23 @@ def row_to_music_dict(row, cursor=None, music_id=None):
     if cursor and music_id:
         tags = get_music_tag_names(cursor, music_id)
     else:
-        tags = parse_tags(row[6]) if len(row) > 6 else []
+        tags = parse_tags(row['tags']) if 'tags' in row.keys() and row['tags'] is not None else []
     
-    favorite = bool(row[9]) if len(row) > 9 and row[9] is not None else False
-    play_count = row[7] if len(row) > 7 and row[7] is not None else 0
-    last_played_at = row[8] if len(row) > 8 else None
-    comment = row[10] if len(row) > 10 else None
+    favorite = bool(row['favorite']) if 'favorite' in row.keys() and row['favorite'] is not None else False
+    play_count = row['play_count'] if 'play_count' in row.keys() and row['play_count'] is not None else 0
+    last_played_at = row['last_played_at'] if 'last_played_at' in row.keys() else None
+    comment = row['comment'] if 'comment' in row.keys() else None
     
     return {
-        "id": row[0],
-        "title": row[1],
-        "artist": row[2],
-        "album": row[3],
-        "cover_url": row[4],
-        "rating": row[5],
+        "id": row['id'],
+        "title": row['title'],
+        "artist": row['artist'],
+        "album": row['album'],
+        "cover_url": row['cover_url'],
+        "rating": row['rating'],
         "tags": tags,
-        "user_id": row[7] if len(row) > 7 else row[6],
-        "created_at": row[8] if len(row) > 8 else row[7],
+        "user_id": row['user_id'],
+        "created_at": row['created_at'],
         "play_count": play_count,
         "last_played_at": last_played_at,
         "favorite": favorite,
@@ -334,7 +334,7 @@ def play_music(music_id: int, current_user: dict = Depends(get_current_user)):
         conn.close()
         raise HTTPException(status_code=404, detail="Music not found")
     
-    current_play_count = row[7] if len(row) > 7 and row[7] is not None else 0
+    current_play_count = row['play_count'] if row['play_count'] is not None else 0
     new_play_count = current_play_count + 1
     now = datetime.now()
     
@@ -363,7 +363,7 @@ def toggle_favorite(music_id: int, current_user: dict = Depends(get_current_user
         conn.close()
         raise HTTPException(status_code=404, detail="Music not found")
     
-    current_favorite = bool(row[9]) if len(row) > 9 and row[9] is not None else False
+    current_favorite = bool(row['favorite']) if row['favorite'] is not None else False
     new_favorite = not current_favorite
     
     cursor.execute(
