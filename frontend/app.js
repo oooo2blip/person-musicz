@@ -1,4 +1,4 @@
-const { createApp, ref, computed, onMounted } = Vue;
+const { createApp, ref, computed, onMounted, watch, nextTick } = Vue;
 
 const API_BASE_URL = 'http://localhost:8000/api';
 const AUTH_TOKEN_KEY = 'music_collection_token';
@@ -13,7 +13,10 @@ const demoMusicListData = [
         cover_url: null,
         rating: 5,
         tags: ['摇滚', '经典'],
-        created_at: '2024-01-15T10:30:00'
+        created_at: '2024-01-15T10:30:00',
+        play_count: 42,
+        favorite: true,
+        comment: '经典中的经典，百听不厌'
     },
     {
         id: 2,
@@ -23,7 +26,10 @@ const demoMusicListData = [
         cover_url: null,
         rating: 4,
         tags: ['爵士', '经典'],
-        created_at: '2024-01-16T14:20:00'
+        created_at: '2024-01-16T14:20:00',
+        play_count: 28,
+        favorite: false,
+        comment: null
     },
     {
         id: 3,
@@ -33,7 +39,10 @@ const demoMusicListData = [
         cover_url: null,
         rating: 5,
         tags: ['古典'],
-        created_at: '2024-01-17T09:15:00'
+        created_at: '2024-01-17T09:15:00',
+        play_count: 15,
+        favorite: true,
+        comment: '宁静的夜晚，优美的旋律'
     },
     {
         id: 4,
@@ -43,7 +52,10 @@ const demoMusicListData = [
         cover_url: null,
         rating: 4,
         tags: ['流行', '电子'],
-        created_at: '2024-01-18T16:45:00'
+        created_at: '2024-01-18T16:45:00',
+        play_count: 56,
+        favorite: false,
+        comment: null
     },
     {
         id: 5,
@@ -53,7 +65,10 @@ const demoMusicListData = [
         cover_url: null,
         rating: 5,
         tags: ['摇滚', '经典', '民谣'],
-        created_at: '2024-01-19T11:00:00'
+        created_at: '2024-01-19T11:00:00',
+        play_count: 35,
+        favorite: true,
+        comment: '吉他solo太精彩了'
     },
     {
         id: 6,
@@ -63,7 +78,10 @@ const demoMusicListData = [
         cover_url: null,
         rating: 5,
         tags: ['爵士'],
-        created_at: '2024-01-20T13:30:00'
+        created_at: '2024-01-20T13:30:00',
+        play_count: 22,
+        favorite: false,
+        comment: null
     },
     {
         id: 7,
@@ -73,7 +91,10 @@ const demoMusicListData = [
         cover_url: null,
         rating: 5,
         tags: ['古典'],
-        created_at: '2024-01-21T08:00:00'
+        created_at: '2024-01-21T08:00:00',
+        play_count: 18,
+        favorite: true,
+        comment: '激昂澎湃，充满力量'
     },
     {
         id: 8,
@@ -83,7 +104,10 @@ const demoMusicListData = [
         cover_url: null,
         rating: 4,
         tags: ['流行', '电子'],
-        created_at: '2024-01-22T17:20:00'
+        created_at: '2024-01-22T17:20:00',
+        play_count: 48,
+        favorite: false,
+        comment: null
     },
     {
         id: 9,
@@ -93,7 +117,10 @@ const demoMusicListData = [
         cover_url: null,
         rating: 5,
         tags: ['摇滚', '金属'],
-        created_at: '2024-01-23T15:45:00'
+        created_at: '2024-01-23T15:45:00',
+        play_count: 30,
+        favorite: true,
+        comment: '摇滚史诗级作品'
     },
     {
         id: 10,
@@ -103,7 +130,10 @@ const demoMusicListData = [
         cover_url: null,
         rating: 4,
         tags: ['爵士', '经典'],
-        created_at: '2024-01-24T12:00:00'
+        created_at: '2024-01-24T12:00:00',
+        play_count: 25,
+        favorite: false,
+        comment: null
     },
     {
         id: 11,
@@ -113,7 +143,10 @@ const demoMusicListData = [
         cover_url: null,
         rating: 4,
         tags: ['古典', '轻音乐'],
-        created_at: '2024-01-25T10:30:00'
+        created_at: '2024-01-25T10:30:00',
+        play_count: 12,
+        favorite: false,
+        comment: null
     },
     {
         id: 12,
@@ -123,7 +156,10 @@ const demoMusicListData = [
         cover_url: null,
         rating: 5,
         tags: ['流行', 'R&B'],
-        created_at: '2024-01-26T14:15:00'
+        created_at: '2024-01-26T14:15:00',
+        play_count: 60,
+        favorite: true,
+        comment: '太有节奏感了'
     }
 ];
 
@@ -132,10 +168,14 @@ const calculateDemoStats = () => {
     
     let ratedCount = 0;
     let totalRating = 0;
+    let favoriteCount = 0;
     demoMusicListData.forEach(music => {
         if (music.rating) {
             ratedCount++;
             totalRating += music.rating;
+        }
+        if (music.favorite) {
+            favoriteCount++;
         }
     });
     const average_rating = ratedCount > 0 ? Math.round((totalRating / ratedCount) * 100) / 100 : 0;
@@ -158,10 +198,37 @@ const calculateDemoStats = () => {
     
     return {
         total_count,
+        favorite_count: favoriteCount,
         average_rating,
         top_tags
     };
 };
+
+const chartColors = [
+    'rgba(102, 126, 234, 0.8)',
+    'rgba(118, 75, 162, 0.8)',
+    'rgba(76, 175, 80, 0.8)',
+    'rgba(255, 152, 0, 0.8)',
+    'rgba(233, 30, 99, 0.8)',
+    'rgba(0, 188, 212, 0.8)',
+    'rgba(156, 39, 176, 0.8)',
+    'rgba(255, 193, 7, 0.8)',
+    'rgba(33, 150, 243, 0.8)',
+    'rgba(139, 195, 74, 0.8)'
+];
+
+const chartBorderColors = [
+    'rgba(102, 126, 234, 1)',
+    'rgba(118, 75, 162, 1)',
+    'rgba(76, 175, 80, 1)',
+    'rgba(255, 152, 0, 1)',
+    'rgba(233, 30, 99, 1)',
+    'rgba(0, 188, 212, 1)',
+    'rgba(156, 39, 176, 1)',
+    'rgba(255, 193, 7, 1)',
+    'rgba(33, 150, 243, 1)',
+    'rgba(139, 195, 74, 1)'
+];
 
 const app = createApp({
     setup() {
@@ -175,6 +242,7 @@ const app = createApp({
         });
         const authLoading = ref(false);
         
+        const currentView = ref('list');
         const musicList = ref([]);
         const loading = ref(false);
         const searchKeyword = ref('');
@@ -182,11 +250,38 @@ const app = createApp({
         const sortBy = ref(null);
         const sortOrder = ref('desc');
         
+        const showFilterPanel = ref(false);
+        const filterParams = ref({
+            tags: [],
+            minRating: null,
+            maxRating: null,
+            favorite: null,
+            startDate: '',
+            endDate: ''
+        });
+        
+        const pagination = ref(null);
+        const pageSize = ref(20);
+        
         const stats = ref({
             total_count: 0,
+            favorite_count: 0,
             average_rating: 0,
             top_tags: []
         });
+        
+        const analytics = ref({
+            total_music: 0,
+            total_favorites: 0,
+            avg_rating: 0,
+            tag_stats: [],
+            rating_distribution: [],
+            monthly_trend: [],
+            play_top10: []
+        });
+        const analyticsLoading = ref(false);
+        
+        const allTags = ref([]);
         
         const demoMusicList = ref(demoMusicListData);
         const demoStats = ref(calculateDemoStats());
@@ -201,12 +296,15 @@ const app = createApp({
             album: '',
             cover_url: '',
             rating: null,
-            tags: []
+            tags: [],
+            comment: ''
         });
         
         const availableTags = ref(['摇滚', '爵士', '古典', '流行', '电子', '民谣', '嘻哈', 'R&B', '轻音乐', '金属']);
         const showCustomTag = ref(false);
         const customTagInput = ref('');
+        
+        const hoveredMusicId = ref(null);
         
         const showImportModal = ref(false);
         const importMode = ref('merge');
@@ -222,6 +320,14 @@ const app = createApp({
             message: '',
             type: 'success'
         });
+        
+        const tagChartRef = ref(null);
+        const ratingChartRef = ref(null);
+        const trendChartRef = ref(null);
+        
+        let tagChartInstance = null;
+        let ratingChartInstance = null;
+        let trendChartInstance = null;
         
         const defaultCover = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgZmlsbD0iI2U5ZTllOSIvPjx0ZXh0IHg9IjEwMCIgeT0iMTEwIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iNTAiIGZpbGw9IiM5OTkiIHRleHQtYW5jaG9yPSJtaWRkbGUiPuW8gTwvdGV4dD48L3N2Zz4=';
         
@@ -312,8 +418,7 @@ const app = createApp({
                     isLoggedIn.value = true;
                     showToast('登录成功', 'success');
                     closeAuthModal();
-                    fetchMusicList();
-                    fetchStats();
+                    fetchAllData();
                 } else {
                     const errorData = await response.json();
                     showToast(errorData.detail || '登录失败', 'error');
@@ -367,23 +472,73 @@ const app = createApp({
             isLoggedIn.value = false;
             currentUser.value = null;
             musicList.value = [];
-            stats.value = { total_count: 0, average_rating: 0, top_tags: [] };
+            stats.value = { total_count: 0, favorite_count: 0, average_rating: 0, top_tags: [] };
+            pagination.value = null;
+            allTags.value = [];
             showToast('已退出登录', 'success');
         };
         
-        const fetchMusicList = async () => {
+        const fetchAllTags = async () => {
+            if (!isLoggedIn.value) return;
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/music/tags/all/`, {
+                    headers: getAuthHeaders()
+                });
+                
+                if (response.ok) {
+                    allTags.value = await response.json();
+                }
+            } catch (error) {
+                console.error('Error fetching tags:', error);
+            }
+        };
+        
+        const fetchMusicList = async (page = 1) => {
             if (!isLoggedIn.value) return;
             
             loading.value = true;
             try {
-                let url = `${API_BASE_URL}/music/`;
+                let url = `${API_BASE_URL}/music/paginated/?page=${page}&page_size=${pageSize.value}`;
                 const params = [];
+                
                 if (sortBy.value) {
                     params.push(`sort_by=${sortBy.value}`);
                     params.push(`sort_order=${sortOrder.value}`);
                 }
+                
+                if (filterParams.value.tags && filterParams.value.tags.length > 0) {
+                    filterParams.value.tags.forEach(tag => {
+                        params.push(`tags=${encodeURIComponent(tag)}`);
+                    });
+                }
+                
+                if (filterParams.value.minRating !== null && filterParams.value.minRating !== '') {
+                    params.push(`min_rating=${filterParams.value.minRating}`);
+                }
+                
+                if (filterParams.value.maxRating !== null && filterParams.value.maxRating !== '') {
+                    params.push(`max_rating=${filterParams.value.maxRating}`);
+                }
+                
+                if (filterParams.value.favorite !== null) {
+                    params.push(`favorite=${filterParams.value.favorite}`);
+                }
+                
+                if (filterParams.value.startDate) {
+                    params.push(`start_date=${filterParams.value.startDate}`);
+                }
+                
+                if (filterParams.value.endDate) {
+                    params.push(`end_date=${filterParams.value.endDate}`);
+                }
+                
+                if (searchKeyword.value.trim()) {
+                    params.push(`keyword=${encodeURIComponent(searchKeyword.value)}`);
+                }
+                
                 if (params.length > 0) {
-                    url += `?${params.join('&')}`;
+                    url += `&${params.join('&')}`;
                 }
                 
                 const response = await fetch(url, {
@@ -391,7 +546,14 @@ const app = createApp({
                 });
                 
                 if (response.ok) {
-                    musicList.value = await response.json();
+                    const data = await response.json();
+                    musicList.value = data.items;
+                    pagination.value = {
+                        total: data.total,
+                        page: data.page,
+                        page_size: data.page_size,
+                        total_pages: data.total_pages
+                    };
                 } else if (response.status === 401) {
                     handleLogout();
                     showToast('登录已过期，请重新登录', 'error');
@@ -420,40 +582,215 @@ const app = createApp({
             }
         };
         
-        const searchDemoMusic = () => {
-        };
-        
-        const searchMusic = async () => {
-            if (!searchKeyword.value.trim()) {
-                fetchMusicList();
-                return;
-            }
+        const fetchAnalytics = async () => {
+            if (!isLoggedIn.value) return;
             
-            loading.value = true;
+            analyticsLoading.value = true;
             try {
-                let url = `${API_BASE_URL}/music/search/?keyword=${encodeURIComponent(searchKeyword.value)}`;
-                if (sortBy.value) {
-                    url += `&sort_by=${sortBy.value}&sort_order=${sortOrder.value}`;
-                }
-                
-                const response = await fetch(url, {
+                const response = await fetch(`${API_BASE_URL}/music/analytics/`, {
                     headers: getAuthHeaders()
                 });
                 
                 if (response.ok) {
-                    musicList.value = await response.json();
+                    analytics.value = await response.json();
+                    await nextTick();
+                    renderCharts();
                 }
             } catch (error) {
-                console.error('Error searching music:', error);
-                showToast('搜索失败', 'error');
+                console.error('Error fetching analytics:', error);
             } finally {
-                loading.value = false;
+                analyticsLoading.value = false;
             }
+        };
+        
+        const renderCharts = () => {
+            if (tagChartInstance) {
+                tagChartInstance.destroy();
+            }
+            if (tagChartRef.value && analytics.value.tag_stats && analytics.value.tag_stats.length > 0) {
+                const ctx = tagChartRef.value.getContext('2d');
+                tagChartInstance = new Chart(ctx, {
+                    type: 'pie',
+                    data: {
+                        labels: analytics.value.tag_stats.map(t => t.name),
+                        datasets: [{
+                            data: analytics.value.tag_stats.map(t => t.count),
+                            backgroundColor: analytics.value.tag_stats.map((_, i) => chartColors[i % chartColors.length]),
+                            borderColor: analytics.value.tag_stats.map((_, i) => chartBorderColors[i % chartBorderColors.length]),
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: {
+                            legend: {
+                                position: 'bottom'
+                            }
+                        }
+                    }
+                });
+            }
+            
+            if (ratingChartInstance) {
+                ratingChartInstance.destroy();
+            }
+            if (ratingChartRef.value) {
+                const ctx = ratingChartRef.value.getContext('2d');
+                const ratingData = [];
+                for (let i = 1; i <= 5; i++) {
+                    const item = analytics.value.rating_distribution?.find(r => r.rating === i);
+                    ratingData.push(item ? item.count : 0);
+                }
+                
+                ratingChartInstance = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['1星', '2星', '3星', '4星', '5星'],
+                        datasets: [{
+                            label: '音乐数量',
+                            data: ratingData,
+                            backgroundColor: chartColors.slice(0, 5),
+                            borderColor: chartBorderColors.slice(0, 5),
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    stepSize: 1
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        }
+                    }
+                });
+            }
+            
+            if (trendChartInstance) {
+                trendChartInstance.destroy();
+            }
+            if (trendChartRef.value && analytics.value.monthly_trend && analytics.value.monthly_trend.length > 0) {
+                const ctx = trendChartRef.value.getContext('2d');
+                trendChartInstance = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: analytics.value.monthly_trend.map(t => t.month),
+                        datasets: [{
+                            label: '添加数量',
+                            data: analytics.value.monthly_trend.map(t => t.count),
+                            fill: true,
+                            backgroundColor: 'rgba(102, 126, 234, 0.2)',
+                            borderColor: 'rgba(102, 126, 234, 1)',
+                            borderWidth: 3,
+                            tension: 0.4,
+                            pointRadius: 5,
+                            pointBackgroundColor: 'rgba(102, 126, 234, 1)',
+                            pointBorderColor: '#fff',
+                            pointBorderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    stepSize: 1
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        }
+                    }
+                });
+            }
+        };
+        
+        const fetchAllData = () => {
+            fetchMusicList();
+            fetchStats();
+            fetchAllTags();
+        };
+        
+        const searchDemoMusic = () => {
+        };
+        
+        const searchMusic = async () => {
+            if (pagination.value) {
+                pagination.value.page = 1;
+            }
+            await fetchMusicList(1);
         };
         
         const clearSearch = () => {
             searchKeyword.value = '';
-            fetchMusicList();
+            if (pagination.value) {
+                pagination.value.page = 1;
+            }
+            fetchMusicList(1);
+        };
+        
+        const toggleFilterPanel = () => {
+            showFilterPanel.value = !showFilterPanel.value;
+        };
+        
+        const toggleFilterTag = (tagName) => {
+            const index = filterParams.value.tags.indexOf(tagName);
+            if (index > -1) {
+                filterParams.value.tags.splice(index, 1);
+            } else {
+                filterParams.value.tags.push(tagName);
+            }
+        };
+        
+        const hasActiveFilters = computed(() => {
+            return filterParams.value.tags.length > 0 ||
+                   filterParams.value.minRating !== null && filterParams.value.minRating !== '' ||
+                   filterParams.value.maxRating !== null && filterParams.value.maxRating !== '' ||
+                   filterParams.value.favorite !== null ||
+                   filterParams.value.startDate ||
+                   filterParams.value.endDate;
+        });
+        
+        const applyFilters = async () => {
+            if (pagination.value) {
+                pagination.value.page = 1;
+            }
+            await fetchMusicList(1);
+        };
+        
+        const clearFilters = () => {
+            filterParams.value = {
+                tags: [],
+                minRating: null,
+                maxRating: null,
+                favorite: null,
+                startDate: '',
+                endDate: ''
+            };
+            if (pagination.value) {
+                pagination.value.page = 1;
+            }
+            fetchMusicList(1);
+        };
+        
+        const filterByTag = (tagName) => {
+            filterParams.value.tags = [tagName];
+            showFilterPanel.value = true;
+            fetchMusicList(1);
         };
         
         const setSort = (field) => {
@@ -464,10 +801,77 @@ const app = createApp({
                 sortOrder.value = 'desc';
             }
             
-            if (searchKeyword.value.trim()) {
-                searchMusic();
-            } else {
-                fetchMusicList();
+            fetchMusicList(pagination.value?.page || 1);
+        };
+        
+        const visiblePages = computed(() => {
+            if (!pagination.value || pagination.value.total_pages <= 1) {
+                return [];
+            }
+            
+            const pages = [];
+            const current = pagination.value.page;
+            const total = pagination.value.total_pages;
+            const delta = 2;
+            
+            for (let i = 1; i <= total; i++) {
+                if (i === 1 || i === total || (i >= current - delta && i <= current + delta)) {
+                    if (pages.length > 0 && i - pages[pages.length - 1] > 1) {
+                        pages.push('...');
+                    }
+                    pages.push(i);
+                }
+            }
+            
+            return pages;
+        });
+        
+        const goToPage = (page) => {
+            if (page >= 1 && page <= pagination.value.total_pages) {
+                fetchMusicList(page);
+            }
+        };
+        
+        const playMusic = async (music) => {
+            try {
+                const response = await fetch(`${API_BASE_URL}/music/${music.id}/play`, {
+                    method: 'POST',
+                    headers: getAuthHeaders()
+                });
+                
+                if (response.ok) {
+                    const updatedMusic = await response.json();
+                    const index = musicList.value.findIndex(m => m.id === music.id);
+                    if (index > -1) {
+                        musicList.value[index] = updatedMusic;
+                    }
+                    showToast(`正在播放：${music.title}`, 'success');
+                }
+            } catch (error) {
+                console.error('Error playing music:', error);
+                showToast('播放失败', 'error');
+            }
+        };
+        
+        const toggleFavorite = async (music) => {
+            try {
+                const response = await fetch(`${API_BASE_URL}/music/${music.id}/favorite`, {
+                    method: 'POST',
+                    headers: getAuthHeaders()
+                });
+                
+                if (response.ok) {
+                    const updatedMusic = await response.json();
+                    const index = musicList.value.findIndex(m => m.id === music.id);
+                    if (index > -1) {
+                        musicList.value[index] = updatedMusic;
+                    }
+                    showToast(updatedMusic.favorite ? '已收藏' : '已取消收藏', 'success');
+                    fetchStats();
+                }
+            } catch (error) {
+                console.error('Error toggling favorite:', error);
+                showToast('操作失败', 'error');
             }
         };
         
@@ -484,7 +888,8 @@ const app = createApp({
                 album: '',
                 cover_url: '',
                 rating: null,
-                tags: []
+                tags: [],
+                comment: ''
             };
             showCustomTag.value = false;
             customTagInput.value = '';
@@ -500,7 +905,8 @@ const app = createApp({
                 album: music.album || '',
                 cover_url: music.cover_url || '',
                 rating: music.rating || null,
-                tags: music.tags || []
+                tags: music.tags || [],
+                comment: music.comment || ''
             };
             showCustomTag.value = false;
             customTagInput.value = '';
@@ -515,7 +921,8 @@ const app = createApp({
                 album: '',
                 cover_url: '',
                 rating: null,
-                tags: []
+                tags: [],
+                comment: ''
             };
         };
         
@@ -539,7 +946,8 @@ const app = createApp({
                 const submitData = {
                     ...formData.value,
                     rating: formData.value.rating || null,
-                    tags: formData.value.tags
+                    tags: formData.value.tags,
+                    comment: formData.value.comment || null
                 };
                 
                 if (isEdit.value) {
@@ -559,8 +967,7 @@ const app = createApp({
                 if (response.ok) {
                     showToast(isEdit.value ? '音乐更新成功' : '音乐添加成功', 'success');
                     closeModal();
-                    fetchMusicList();
-                    fetchStats();
+                    fetchAllData();
                 } else if (response.status === 401) {
                     handleLogout();
                     showToast('登录已过期，请重新登录', 'error');
@@ -595,8 +1002,7 @@ const app = createApp({
                 if (response.ok) {
                     showToast('音乐删除成功', 'success');
                     closeDeleteModal();
-                    fetchMusicList();
-                    fetchStats();
+                    fetchAllData();
                 } else if (response.status === 401) {
                     handleLogout();
                     showToast('登录已过期，请重新登录', 'error');
@@ -690,8 +1096,7 @@ const app = createApp({
                     const data = await response.json();
                     showToast(data.message || '导入成功', 'success');
                     closeImportModal();
-                    fetchMusicList();
-                    fetchStats();
+                    fetchAllData();
                 } else if (response.status === 401) {
                     handleLogout();
                     showToast('登录已过期，请重新登录', 'error');
@@ -707,10 +1112,15 @@ const app = createApp({
             }
         };
         
+        watch(currentView, (newView) => {
+            if (newView === 'analytics') {
+                fetchAnalytics();
+            }
+        });
+        
         onMounted(() => {
             if (checkAuth()) {
-                fetchMusicList();
-                fetchStats();
+                fetchAllData();
             }
         });
         
@@ -727,6 +1137,7 @@ const app = createApp({
             handleRegister,
             handleLogout,
             
+            currentView,
             musicList,
             loading,
             searchKeyword,
@@ -737,7 +1148,24 @@ const app = createApp({
             sortOrder,
             setSort,
             
+            showFilterPanel,
+            filterParams,
+            hasActiveFilters,
+            toggleFilterPanel,
+            toggleFilterTag,
+            applyFilters,
+            clearFilters,
+            filterByTag,
+            allTags,
+            
+            pagination,
+            visiblePages,
+            goToPage,
+            
             stats,
+            
+            analytics,
+            analyticsLoading,
             
             demoMusicList,
             demoStats,
@@ -757,6 +1185,8 @@ const app = createApp({
             addCustomTag,
             submitForm,
             
+            hoveredMusicId,
+            
             showImportModal,
             importMode,
             selectedFile,
@@ -775,10 +1205,17 @@ const app = createApp({
             closeDeleteModal,
             deleteMusic,
             
+            playMusic,
+            toggleFavorite,
+            
             handleExport,
             
             toast,
-            defaultCover
+            defaultCover,
+            
+            tagChartRef,
+            ratingChartRef,
+            trendChartRef
         };
     }
 });
