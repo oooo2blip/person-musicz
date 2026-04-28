@@ -9,58 +9,156 @@
 </head>
 <body>
     <div id="app">
-        <!-- 登录/注册页面 -->
-        <div v-if="!isLoggedIn" class="auth-page">
-            <div class="auth-container">
-                <h1 class="auth-title">🎵 个人音乐收藏夹</h1>
-                <div class="auth-tabs">
-                    <button 
-                        @click="authMode = 'login'" 
-                        :class="['auth-tab', { active: authMode === 'login' }]"
-                    >
-                        登录
-                    </button>
-                    <button 
-                        @click="authMode = 'register'" 
-                        :class="['auth-tab', { active: authMode === 'register' }]"
-                    >
-                        注册
-                    </button>
+        <!-- 演示页面（未登录时显示） -->
+        <div v-if="!isLoggedIn" class="main-app demo-mode">
+            <header class="header">
+                <div class="header-top">
+                    <h1 class="title">🎵 个人音乐收藏夹</h1>
+                    <div class="user-info">
+                        <span class="demo-badge">演示模式</span>
+                        <button @click="openAuthModal('login')" class="login-link-btn">登录</button>
+                        <button @click="openAuthModal('register')" class="register-link-btn">注册</button>
+                    </div>
                 </div>
                 
-                <form @submit.prevent="authMode === 'login' ? handleLogin : handleRegister" class="auth-form">
-                    <div class="form-group">
-                        <label for="auth-username">用户名</label>
-                        <input 
-                            type="text" 
-                            id="auth-username" 
-                            v-model="authForm.username" 
-                            placeholder="请输入用户名"
-                            class="form-input"
-                            required
-                        >
+                <!-- 统计面板 -->
+                <div class="stats-panel">
+                    <div class="stat-card">
+                        <div class="stat-value">{{ demoStats.total_count }}</div>
+                        <div class="stat-label">总收藏数</div>
                     </div>
-                    <div class="form-group">
-                        <label for="auth-password">密码</label>
-                        <input 
-                            type="password" 
-                            id="auth-password" 
-                            v-model="authForm.password" 
-                            placeholder="请输入密码"
-                            class="form-input"
-                            required
-                        >
+                    <div class="stat-card">
+                        <div class="stat-value">{{ demoStats.average_rating || 0 }}</div>
+                        <div class="stat-label">平均评分</div>
                     </div>
-                    <button type="submit" class="submit-btn auth-submit" :disabled="authLoading">
-                        {{ authLoading ? '处理中...' : (authMode === 'login' ? '登录' : '注册') }}
-                    </button>
-                </form>
+                    <div class="stat-card stat-card-wide">
+                        <div class="stat-value tags-value">
+                            <template v-if="demoStats.top_tags.length > 0">
+                                <span 
+                                    v-for="(tag, index) in demoStats.top_tags.slice(0, 3)" 
+                                    :key="tag.tag"
+                                    class="top-tag"
+                                >
+                                    {{ tag.tag }}({{ tag.count }})
+                                    <span v-if="index < Math.min(demoStats.top_tags.length, 3) - 1">、</span>
+                                </span>
+                                <template v-if="demoStats.top_tags.length < 3">
+                                    <span v-for="i in 3 - demoStats.top_tags.length" :key="'empty-' + i">
+                                        <span v-if="i > 1 || demoStats.top_tags.length > 0">、</span>-
+                                    </span>
+                                </template>
+                            </template>
+                            <span v-else>-、-、-</span>
+                        </div>
+                        <div class="stat-label">热门标签 TOP3</div>
+                    </div>
+                </div>
                 
-                <p class="demo-hint">💡 未登录状态下，您只能查看演示数据，登录后即可管理自己的音乐收藏。</p>
-            </div>
+                <!-- 演示提示条 -->
+                <div class="demo-notice">
+                    <span class="notice-icon">💡</span>
+                    <span>这是演示数据，仅供浏览体验。</span>
+                    <button @click="openAuthModal('login')" class="notice-action">立即登录</button>
+                    <span>或</span>
+                    <button @click="openAuthModal('register')" class="notice-action">注册账号</button>
+                    <span>开始管理您的专属音乐收藏！</span>
+                </div>
+                
+                <!-- 工具栏 -->
+                <div class="toolbar">
+                    <div class="search-sort">
+                        <div class="search-box">
+                            <input 
+                                type="text" 
+                                v-model="demoSearchKeyword" 
+                                @keyup.enter="searchDemoMusic"
+                                placeholder="搜索演示音乐..."
+                                class="search-input"
+                                disabled
+                            >
+                            <button class="search-btn" disabled>搜索</button>
+                        </div>
+                        
+                        <div class="sort-controls">
+                            <span class="sort-label">排序：</span>
+                            <button 
+                                class="sort-btn"
+                                disabled
+                            >
+                                添加时间
+                            </button>
+                            <button 
+                                class="sort-btn"
+                                disabled
+                            >
+                                评分
+                            </button>
+                            <button 
+                                class="sort-btn"
+                                disabled
+                            >
+                                歌名
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="action-buttons">
+                        <button class="action-btn secondary-btn" disabled>📥 导入</button>
+                        <button class="action-btn secondary-btn" disabled>📤 导出</button>
+                        <button class="action-btn add-btn" disabled>+ 添加音乐</button>
+                    </div>
+                </div>
+            </header>
+
+            <main class="main-content">
+                <div v-if="demoMusicList.length === 0" class="empty">
+                    <p>暂无演示数据</p>
+                </div>
+                <div v-else class="music-grid">
+                    <div v-for="music in demoMusicList" :key="music.id" class="music-card">
+                        <div class="music-cover">
+                            <img :src="music.cover_url || defaultCover" :alt="music.title" class="cover-img">
+                        </div>
+                        <div class="music-info">
+                            <h3 class="music-title" :title="music.title">{{ music.title }}</h3>
+                            <p class="music-artist" :title="music.artist">{{ music.artist }}</p>
+                            <p class="music-album" :title="music.album">{{ music.album }}</p>
+                            
+                            <!-- 评分显示 -->
+                            <div class="music-rating">
+                                <span 
+                                    v-for="star in 5" 
+                                    :key="star" 
+                                    class="star"
+                                    :class="{ filled: star <= (music.rating || 0) }"
+                                >
+                                    ★
+                                </span>
+                                <span class="rating-text" v-if="music.rating">{{ music.rating }} 星</span>
+                            </div>
+                            
+                            <!-- 标签显示 -->
+                            <div class="music-tags" v-if="music.tags && music.tags.length > 0">
+                                <span 
+                                    v-for="tag in music.tags.slice(0, 3)" 
+                                    :key="tag" 
+                                    class="tag"
+                                >
+                                    {{ tag }}
+                                </span>
+                                <span v-if="music.tags.length > 3" class="tag-more">+{{ music.tags.length - 3 }}</span>
+                            </div>
+                        </div>
+                        <div class="music-actions">
+                            <button class="action-btn edit-btn" disabled>编辑</button>
+                            <button class="action-btn delete-btn" disabled>删除</button>
+                        </div>
+                    </div>
+                </div>
+            </main>
         </div>
 
-        <!-- 主应用页面 -->
+        <!-- 主应用页面（登录后显示） -->
         <div v-else class="main-app">
             <header class="header">
                 <div class="header-top">
@@ -81,14 +179,26 @@
                         <div class="stat-value">{{ stats.average_rating || 0 }}</div>
                         <div class="stat-label">平均评分</div>
                     </div>
-                    <div class="stat-card">
-                        <div class="stat-value">
-                            <span v-if="stats.top_tags.length > 0">
-                                {{ stats.top_tags[0].tag }}
-                            </span>
-                            <span v-else>-</span>
+                    <div class="stat-card stat-card-wide">
+                        <div class="stat-value tags-value">
+                            <template v-if="stats.top_tags.length > 0">
+                                <span 
+                                    v-for="(tag, index) in stats.top_tags.slice(0, 3)" 
+                                    :key="tag.tag"
+                                    class="top-tag"
+                                >
+                                    {{ tag.tag }}({{ tag.count }})
+                                    <span v-if="index < Math.min(stats.top_tags.length, 3) - 1">、</span>
+                                </span>
+                                <template v-if="stats.top_tags.length < 3">
+                                    <span v-for="i in 3 - stats.top_tags.length" :key="'empty-' + i">
+                                        <span v-if="i > 1 || stats.top_tags.length > 0">、</span>-
+                                    </span>
+                                </template>
+                            </template>
+                            <span v-else>-、-、-</span>
                         </div>
-                        <div class="stat-label">热门标签</div>
+                        <div class="stat-label">热门标签 TOP3</div>
                     </div>
                 </div>
                 
@@ -189,6 +299,58 @@
                     </div>
                 </div>
             </main>
+        </div>
+
+        <!-- 登录/注册弹窗 -->
+        <div v-if="showAuthModal" class="modal-overlay" @click.self="closeAuthModal">
+            <div class="modal auth-modal">
+                <div class="modal-header">
+                    <div class="auth-tabs">
+                        <button 
+                            @click="authMode = 'login'" 
+                            :class="['auth-tab', { active: authMode === 'login' }]"
+                        >
+                            登录
+                        </button>
+                        <button 
+                            @click="authMode = 'register'" 
+                            :class="['auth-tab', { active: authMode === 'register' }]"
+                        >
+                            注册
+                        </button>
+                    </div>
+                    <button @click="closeAuthModal" class="close-btn">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <form @submit.prevent="authMode === 'login' ? handleLogin : handleRegister" class="auth-form-modal">
+                        <div class="form-group">
+                            <label for="modal-username">用户名</label>
+                            <input 
+                                type="text" 
+                                id="modal-username" 
+                                v-model="authForm.username" 
+                                placeholder="请输入用户名"
+                                class="form-input"
+                                required
+                            >
+                        </div>
+                        <div class="form-group">
+                            <label for="modal-password">密码</label>
+                            <input 
+                                type="password" 
+                                id="modal-password" 
+                                v-model="authForm.password" 
+                                placeholder="请输入密码"
+                                class="form-input"
+                                required
+                            >
+                        </div>
+                        <button type="submit" class="submit-btn auth-submit-modal" :disabled="authLoading">
+                            {{ authLoading ? '处理中...' : (authMode === 'login' ? '登录' : '注册') }}
+                        </button>
+                    </form>
+                </div>
+            </div>
         </div>
 
         <!-- 添加/编辑弹窗 -->
